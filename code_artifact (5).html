@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Секретный файл для Соны</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Анимации фона */
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.15; }
+            90% { opacity: 0.15; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+        .animate-float { animation: float linear infinite; }
+        
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-pulse-soft { animation: pulse-soft 2s ease-in-out infinite; }
+
+        /* SVG Иконки */
+        .icon-shield { width: 64px; height: 64px; }
+        .icon-fingerprint { width: 48px; height: 48px; }
+        .icon-loader { width: 48px; height: 48px; animation: spin 1s linear infinite; }
+        
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Утилиты для шагов - ТЕПЕРЬ БЕЗ ПЛАВНОГО ПОЯВЛЕНИЯ */
+        .step { display: none; min-height: 100vh; width: 100%; }
+        .step.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        /* Чат */
+        .chat-bg {
+            background-color: #e5ddd5;
+            background-image: url('https://i.pinimg.com/originals/8f/ba/cb/8fbacbd464e996966eb9d4a6b7a9c21e.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white selection:bg-rose-500">
+
+    <!-- Аудио -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="https://www.mfiles.co.uk/mp3-downloads/chopin-nocturne-op9-no2.mp3" type="audio/mpeg" />
+    </audio>
+
+    <button id="music-toggle" class="fixed top-4 right-4 z-50 p-3 bg-white/50 backdrop-blur-md rounded-full shadow-lg hover:bg-white transition-all text-gray-800 hidden">
+        <svg id="icon-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6 hidden"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        <svg id="icon-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+    </button>
+
+    <!-- STEP 0: Интрига -->
+    <div id="step0" class="step active font-mono p-6">
+        <div class="max-w-md w-full flex flex-col items-center gap-6 text-center">
+            <svg class="icon-shield text-rose-500 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <h1 class="text-2xl font-bold text-rose-400 uppercase tracking-widest border-b border-rose-500/30 pb-4">
+                Внимание! Секретный файл
+            </h1>
+            <p class="text-gray-400 text-sm mb-8">
+                Этот документ содержит крайне высокий уровень любви и черных котов. <br><br>
+                Доступ разрешен только гражданке по имени <span class="text-rose-400 font-bold">Сона</span>.
+            </p>
+            <button onclick="startApp()" class="px-8 py-4 bg-slate-800 border border-rose-500/50 rounded text-rose-400 hover:bg-rose-500/20 transition-all uppercase tracking-wider text-sm font-bold shadow-[0_0_20px_rgba(244,63,94,0.3)] active:scale-95">
+                Я Сона, открыть
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 1: Биометрия -->
+    <div id="step1" class="step font-mono p-6 select-none">
+        <div class="max-w-md w-full flex flex-col items-center gap-8 text-center">
+            <h2 class="text-xl text-gray-300">Подтверждение личности</h2>
+            <p class="text-sm text-gray-500">Приложите и удерживайте палец для сканирования отпечатка.</p>
+            
+            <div class="relative mt-8">
+                <svg class="absolute -inset-4 w-[140px] h-[140px] -rotate-90 pointer-events-none">
+                    <circle cx="70" cy="70" r="66" stroke="rgba(244,63,94,0.2)" stroke-width="4" fill="none" />
+                    <circle id="progress-circle" cx="70" cy="70" r="66" stroke="#f43f5e" stroke-width="4" fill="none" stroke-dasharray="414" stroke-dashoffset="414" class="transition-all duration-75 ease-linear" />
+                </svg>
+                
+                <button id="fingerprint-btn" class="w-24 h-24 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center transition-all duration-300 z-10 relative">
+                    <svg class="icon-fingerprint text-slate-600 transition-colors duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C2 6.48 6.48 2 12 2s10 4.48 10 10"/><path d="M5 12.5A7.5 7.5 0 0 1 12 5a7.5 7.5 0 0 1 7 7.5"/><path d="M8.5 12.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.5 3.5"/><path d="M12 12.5v.01"/></svg>
+                </button>
+            </div>
+            
+            <div id="hold-text" class="text-rose-500 font-bold h-6 text-lg mt-2"></div>
+            <p class="text-xs text-rose-500/50 mt-2 animate-pulse">(Зажми и держи кнопку)</p>
+        </div>
+    </div>
+
+    <!-- STEP 2: Загрузка -->
+    <div id="step2" class="step font-mono p-6 text-green-500 bg-slate-950 absolute inset-0 z-50">
+        <div class="max-w-md w-full flex flex-col gap-8">
+            <div class="flex flex-col items-center gap-4 text-green-400">
+                <svg class="icon-loader animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="4.93" x2="19.07" y2="7.76"></line></svg>
+                <span class="text-xl font-bold animate-pulse">ДОСТУП ПОЛУЧЕН</span>
+            </div>
+            
+            <div class="space-y-4">
+                <div id="terminal-text" class="h-40 overflow-hidden text-xs text-green-700 flex flex-col justify-end space-y-1">
+                </div>
+                <div class="flex justify-between text-sm text-green-400 font-bold mt-4">
+                    <span id="loading-status">Установка соединения...</span>
+                    <span id="loading-percent">0%</span>
+                </div>
+                <div class="h-1 w-full bg-slate-800 overflow-hidden">
+                    <div id="loading-bar" class="h-full bg-green-500 shadow-[0_0_15px_#22c55e]" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+    <div id="main-content" class="hidden min-h-screen bg-gradient-to-br from-pink-50 via-rose-100 to-pink-200 text-gray-800 relative w-full">
+        <div id="floating-bg" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+        
+        <div class="relative z-10 max-w-lg mx-auto min-h-screen flex flex-col items-center justify-center p-4">
+            
+            <!-- STEP 3: Обложка -->
+            <div id="step3" class="hidden flex-col w-full">
+                <div class="text-center space-y-8 bg-white/70 backdrop-blur-md p-8 rounded-3xl shadow-xl border border-white/50 relative overflow-hidden w-full">
+                    <svg class="absolute -top-4 -right-4 text-gray-800/10" width="150" height="150" viewBox="0 0 24 24" fill="#1f2937"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1.1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/></svg>
+                    
+                    <div class="flex justify-center mb-4 relative z-10">
+                        <div class="relative animate-pulse-soft">
+                            <svg class="text-rose-500" style="width:80px;height:80px;" viewBox="0 0 24 24" fill="#f43f5e" stroke="#f43f5e"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                            <svg class="absolute -top-2 -right-2 text-yellow-400" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                        </div>
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-rose-600 to-pink-600 drop-shadow-sm relative z-10">
+                        С Днём Рождения,<br>Сона!
+                    </h1>
+                    <p class="text-lg text-gray-700 italic relative z-10 font-medium">
+                        Моя самая любимая, самая вредная и самая прекрасная черная кошечка в мире.
+                    </p>
+                    <button onclick="goToStep(4)" class="relative z-10 mt-8 flex items-center justify-center gap-2 px-8 py-4 bg-gray-900 text-white rounded-full font-bold text-lg hover:bg-gray-800 active:scale-95 shadow-lg w-full">
+                        <span>Читать признание</span>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 4: Текст -->
+            <div id="step4" class="hidden flex-col w-full">
+                <div class="bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl p-8 border border-white space-y-6 relative w-full">
+                    <svg class="absolute top-6 right-6 text-gray-800/20 rotate-12" width="40" height="40" viewBox="0 0 24 24" fill="#1f2937"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1.1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/></svg>
+                    <div class="flex items-center gap-3 border-b border-rose-200 pb-4">
+                        <svg class="text-rose-500" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        <h2 class="text-2xl font-bold text-rose-600">О моей любви к тебе</h2>
+                    </div>
+                    
+                    <div class="space-y-4 text-gray-700 leading-relaxed text-lg relative z-10">
+                        <p>Солнце мое, когда я смотрю на тебя, я понимаю, что мне невероятно повезло. Ты — тот самый человек, с которым мне хочется делиться всем: от глупых шуток до самых сокровенных мечтаний.</p>
+                        <p>Я обожаю твою улыбку, обожаю то, как ты злишься, и то, как ты умеешь быть одновременно невероятно милой и настоящей деловой колбасой.</p>
+                        <p class="font-semibold text-rose-600 bg-rose-50 p-4 rounded-xl border border-rose-100 shadow-sm">
+                            Ты — мой уют, моя поддержка и мой лучший друг. Я люблю тебя до луны и обратно. В жизни тебе не изменю, даже мыслей не было!
+                        </p>
+                    </div>
+
+                    <button onclick="goToStep(5)" class="w-full py-4 mt-4 bg-gray-900 text-white rounded-xl font-bold text-lg hover:bg-gray-800 active:scale-95 flex justify-center items-center gap-2 relative z-10 shadow-lg">
+                        Вспомнить наши будни
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 5: Чаты -->
+            <div id="step5" class="hidden flex-col w-full pb-10">
+                <div class="bg-white/80 backdrop-blur-md rounded-3xl shadow-xl p-6 border border-white text-center mb-8 w-full">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Архив гениальных диалогов</h2>
+                    <p class="text-sm text-gray-600">Любовь — это не только романтика, но и наши высокоинтеллектуальные беседы.</p>
+                </div>
+
+                <div class="w-full space-y-8" id="chat-container">
+                    <!-- Чаты рендерятся сразу при загрузке -->
+                </div>
+
+                <div class="h-32 w-full flex items-center justify-center relative mt-8">
+                    <button id="tricky-btn" class="py-4 px-8 bg-gray-900 text-white rounded-xl font-bold text-lg shadow-xl z-50 absolute transition-all" style="transition: all 0.15s ease-out">
+                        И напоследок...
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 6: Финал -->
+            <div id="step6" class="hidden flex-col w-full pb-8">
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-xl p-8 border border-white space-y-6 relative overflow-hidden w-full">
+                    <svg class="absolute top-0 right-0 p-4 opacity-5 text-gray-900" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path></svg>
+                    
+                    <h2 class="text-2xl font-bold text-gray-800 relative z-10 flex items-center gap-2">Немного классики</h2>
+                    
+                    <div class="space-y-6 relative z-10">
+                        <blockquote class="border-l-4 border-gray-800 pl-4 italic text-gray-700 bg-gray-50/50 p-3 rounded-r-xl">
+                            «Я дышу тобой. Я болею тобой. И я не хочу лечиться.»
+                            <footer class="text-sm font-semibold text-gray-900 mt-2">— Кто-то умный</footer>
+                        </blockquote>
+                        <blockquote class="border-l-4 border-rose-300 pl-4 italic text-gray-700 bg-rose-50/50 p-3 rounded-r-xl">
+                            «Всё, что я понимаю в жизни, я понимаю только потому, что люблю.»
+                            <footer class="text-sm font-semibold text-rose-500 mt-2">— Лев Толстой</footer>
+                        </blockquote>
+                    </div>
+
+                    <div class="pt-8 mt-6 border-t border-gray-200 text-center relative">
+                        <div class="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-gray-900 via-rose-600 to-gray-900 mb-6 uppercase tracking-widest animate-pulse drop-shadow-sm leading-tight">
+                            ХЕПИ<br>ПЕЗДУЙ<br>ТУЮ!
+                        </div>
+                        <p class="text-gray-700 mb-8 font-medium text-lg">Оставайся всегда такой же потрясающей и только МОЕЙ.</p>
+                        
+                        <button onclick="fireConfetti(this)" class="w-full py-5 bg-gray-900 text-white rounded-full font-bold text-lg hover:bg-gray-800 active:scale-95 flex justify-center items-center gap-3 shadow-xl">
+                            <svg class="text-rose-500 animate-pulse" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                            Затискать
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // === ЗВУКИ ===
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playSFX(freq, type, duration, vol = 0.01) {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        // Музыка
+        const bgMusic = document.getElementById('bg-music');
+        const musicToggle = document.getElementById('music-toggle');
+        let isMusicPlaying = false;
+
+        musicToggle.addEventListener('click', () => {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                isMusicPlaying = false;
+            } else {
+                bgMusic.play().catch(()=>{});
+                isMusicPlaying = true;
+            }
+            document.getElementById('icon-vol-on').classList.toggle('hidden');
+            document.getElementById('icon-vol-off').classList.toggle('hidden');
+        });
+
+        // Навигация (МГНОВЕННАЯ)
+        function hideAllSteps() {
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            ['step3', 'step4', 'step5', 'step6'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(id).classList.remove('flex');
+            });
+        }
+
+        function showStep(num) {
+            hideAllSteps();
+            window.scrollTo(0, 0); // Прокрутка наверх при смене страницы
+            
+            if (num < 3) {
+                document.getElementById('step' + num).classList.add('active');
+            } else {
+                document.getElementById('main-content').classList.remove('hidden');
+                document.getElementById('step' + num).classList.remove('hidden');
+                document.getElementById('step' + num).classList.add('flex');
+            }
+        }
+
+        function goToStep(num) {
+            playSFX(400, 'sine', 0.1, 0.05);
+            showStep(num);
+        }
+
+        function startApp() {
+            initAudio();
+            bgMusic.volume = 0.4;
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                document.getElementById('icon-vol-on').classList.remove('hidden');
+                document.getElementById('icon-vol-off').classList.add('hidden');
+                musicToggle.classList.remove('hidden');
+            }).catch(()=>{});
+            
+            showStep(1);
+        }
+
+        // Биометрия
+        const btnFingerprint = document.getElementById('fingerprint-btn');
+        let holdTimer = null;
+        let sfxTimer = null;
+        let progress = 0;
+
+        function startHold(e) {
+            e.preventDefault();
+            initAudio();
+            if (holdTimer) return;
+            
+            sfxTimer = setInterval(() => playSFX(300 + Math.random()*400, 'square', 0.1, 0.005), 100);
+            btnFingerprint.classList.add('border-rose-500', 'shadow-[0_0_30px_rgba(244,63,94,0.5)]', 'scale-95');
+            btnFingerprint.querySelector('svg').classList.replace('text-slate-600', 'text-rose-500');
+
+            holdTimer = setInterval(() => {
+                progress += 2;
+                if (progress >= 100) {
+                    endHold();
+                    startHacking();
+                    return;
+                }
+                document.getElementById('progress-circle').style.strokeDashoffset = 414 - (414 * progress / 100);
+                document.getElementById('hold-text').innerText = Math.floor(progress) + '%';
+            }, 30);
+        }
+
+        function endHold() {
+            if (holdTimer) clearInterval(holdTimer);
+            if (sfxTimer) clearInterval(sfxTimer);
+            holdTimer = null;
+            sfxTimer = null;
+            if (progress < 100) {
+                progress = 0;
+                document.getElementById('progress-circle').style.strokeDashoffset = 414;
+                document.getElementById('hold-text').innerText = '';
+                btnFingerprint.classList.remove('border-rose-500', 'shadow-[0_0_30px_rgba(244,63,94,0.5)]', 'scale-95');
+                btnFingerprint.querySelector('svg').classList.replace('text-rose-500', 'text-slate-600');
+            }
+        }
+
+        btnFingerprint.addEventListener('mousedown', startHold);
+        btnFingerprint.addEventListener('touchstart', startHold, {passive: false});
+        window.addEventListener('mouseup', endHold);
+        window.addEventListener('touchend', endHold);
+
+        // Хакерская загрузка
+        const loadingMsgs = [
+            'Обход системы безопасности...',
+            'Сканирование сетчатки на принадлежность к черным котам...',
+            'Анализ уровня ревности (сто процентов - Ревнушка обнаружена)...',
+            'Загрузка поцелуев...',
+            'Распаковка запаса обнимашек...',
+            'Синхронизация сердечных ритмов...',
+            'Доступ разрешен. Открываем сердце...'
+        ];
+
+        function startHacking() {
+            showStep(2);
+            let lp = 0;
+            let msgIdx = 0;
+            
+            document.getElementById('terminal-text').innerHTML = loadingMsgs.map((m, i) => `<div class="opacity-${Math.max(100 - (7-i)*20, 20)}">> ${m}</div>`).join('');
+
+            const int = setInterval(() => {
+                lp += Math.floor(Math.random() * 12) + 3;
+                if(lp > 100) lp = 100;
+                
+                document.getElementById('loading-bar').style.width = lp + '%';
+                document.getElementById('loading-percent').innerText = lp + '%';
+                playSFX(800, 'sine', 0.05, 0.005);
+
+                if (lp > (msgIdx + 1) * (100 / loadingMsgs.length) && msgIdx < loadingMsgs.length - 1) {
+                    msgIdx++;
+                    document.getElementById('loading-status').innerText = loadingMsgs[msgIdx];
+                }
+
+                if (lp === 100) {
+                    clearInterval(int);
+                    setTimeout(() => {
+                        playSFX(523.25, 'sine', 0.3, 0.05);
+                        setTimeout(() => playSFX(783.99, 'sine', 0.6, 0.05), 150);
+                        generateFloatingBg();
+                        showStep(3);
+                    }, 800);
+                }
+            }, 300);
+        }
+
+        function generateFloatingBg() {
+            const bg = document.getElementById('floating-bg');
+            let html = '';
+            for(let i=0; i<20; i++) {
+                const isCat = i%3 === 0;
+                const left = Math.random() * 100;
+                const top = Math.random() * 100;
+                const dur = Math.random() * 15 + 10;
+                const del = Math.random() * 5;
+                const size = Math.random() * 20 + 16;
+                const svg = isCat 
+                    ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="#111827"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1.1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/></svg>`
+                    : `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="#f43f5e"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
+                html += `<div class="absolute animate-float opacity-10" style="left:${left}vw; top:${top}vh; animation-duration:${dur}s; animation-delay:${del}s;">${svg}</div>`;
+            }
+            bg.innerHTML = html;
+        }
+
+        // Рендер чатов ПРИ ЗАГРУЗКЕ СТРАНИЦЫ
+        const chatData = [
+            { title: "Ревнушка", msgs: [
+                {s:1, t:"Мне не нравится что ты в сети одновременно с девушкой из моих контактов", tm:"23:32"},
+                {s:0, t:"АЙ АЛЛАХ", tm:"23:33", r:"Мне не нравится что ты в сети одновременно с девушкой..."},
+                {s:1, t:"Ревнушка маленькая", tm:"23:33"}, {s:1, t:"В жизни тебе не изменю", tm:"23:33"},
+                {s:1, t:"Даже мыслей не было", tm:"23:33"}, {s:0, t:"ХААХХАХААХХАХАХ", tm:"23:33", r:"АЙ АЛЛАХ"},
+                {s:1, t:"Деловая колбаса", tm:"23:33"}
+            ]},
+            { title: "Высокий IQ", msgs: [{s:1, t:"Мяу", tm:"14:15"},{s:0, t:"Гав", tm:"14:16"},{s:1, t:"May", tm:"14:16"},{s:1, t:"Утютют", tm:"14:17"}]},
+            { title: "Романтика 100lvl", msgs: [
+                {s:1, t:"Перематнула", tm:"18:20"},{s:0, t:"Нет спасибо, нам не нужно это", tm:"18:21"},
+                {s:1, t:"Жопу не напрягай", tm:"18:22"},{s:1, t:"Расслабься, я знаю чо делать", tm:"18:22"},
+                {s:0, t:"Я сейчас тебе переверну", tm:"18:23", r:"Жопу не напрягай"},{s:1, t:"ХАХААХАХАХАХАХАХАХАХАХАХАХАА", tm:"18:23"}
+            ]},
+            { title: "Светская беседа", msgs: [
+                {s:0, t:"Как погода?", tm:"10:05"},{s:1, t:"Не смотри", tm:"10:06"},{s:0, t:"Хвхахахахахахахаха", tm:"10:06"},
+                {s:1, t:"Начто", tm:"10:07", r:"Не смотри"},{s:0, t:"На жирного мужика", tm:"10:07"},{s:1, t:"ХВХАХАХАХААХАХПХАХ", tm:"10:08"}
+            ]}
+        ];
+
+        window.onload = () => {
+            let html = '';
+            chatData.forEach(c => {
+                let msgsHtml = c.msgs.map(m => `
+                    <div class="flex w-full ${m.s ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[85%] rounded-2xl px-3 py-2 shadow-sm relative ${m.s ? 'bg-[#d9fdd3] rounded-tr-none' : 'bg-white rounded-tl-none'}">
+                            ${m.r ? `<div class="bg-black/5 border-l-4 border-[#00a884] px-2 py-1 mb-1 rounded text-xs text-gray-600 truncate">${m.r}</div>` : ''}
+                            <p class="text-[#111b21] text-sm leading-snug">${m.t}</p>
+                            <div class="text-[10px] text-gray-500 text-right mt-1 font-mono">${m.tm}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                html += `
+                <div class="rounded-2xl overflow-hidden shadow-lg border border-gray-200">
+                    <div class="bg-[#00a884] px-4 py-3 flex items-center gap-3 text-white">
+                        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1.1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/></svg>
+                        </div>
+                        <div><div class="font-semibold leading-tight">${c.title}</div><div class="text-xs text-white/80">в сети</div></div>
+                    </div>
+                    <div class="p-4 space-y-2 flex flex-col relative chat-bg">
+                        <div class="absolute inset-0 bg-white/60 z-0"></div>
+                        <div class="relative z-10 space-y-2">${msgsHtml}</div>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('chat-container').innerHTML = html;
+        };
+
+        // Убегающая кнопка
+        const tBtn = document.getElementById('tricky-btn');
+        let escapes = 0;
+        
+        function moveTricky() {
+            initAudio();
+            if(escapes < 3) {
+                playSFX(200 + escapes * 50, 'triangle', 0.15, 0.02);
+                const x = (Math.random() - 0.5) * 200;
+                const y = (Math.random() - 0.5) * 150;
+                tBtn.style.transform = `translate(${x}px, ${y}px)`;
+                
+                escapes++;
+                if(escapes===1) tBtn.innerText = "Не так быстро!";
+                if(escapes===2) tBtn.innerText = "Попробуй поймать!";
+                if(escapes===3) {
+                    tBtn.innerText = "Ладно, нажимай :)";
+                    tBtn.style.transition = "all 0.3s ease-in";
+                }
+            } else {
+                goToStep(6);
+            }
+        }
+        tBtn.addEventListener('mouseenter', moveTricky);
+        tBtn.addEventListener('touchstart', (e)=>{ e.preventDefault(); moveTricky(); });
+        tBtn.addEventListener('click', moveTricky);
+
+        // Салют
+        function fireConfetti(btn) {
+            btn.classList.add('scale-95');
+            setTimeout(() => btn.classList.remove('scale-95'), 150);
+            
+            let popCount = 0;
+            const popInt = setInterval(() => {
+                playSFX(1000 + Math.random()*500, 'sine', 0.05, 0.03);
+                popCount++;
+                if(popCount>10) clearInterval(popInt);
+            }, 100);
+
+            for(let i=0; i<60; i++) {
+                const c = document.createElement('div');
+                c.innerHTML = Math.random() > 0.5 
+                    ? `<svg width="28" height="28" viewBox="0 0 24 24" fill="#111827"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1.1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/></svg>`
+                    : `<svg width="24" height="24" viewBox="0 0 24 24" fill="#f43f5e"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
+                
+                c.style.cssText = `position:fixed; left:${Math.random()*100}vw; top:100vh; z-index:1000; pointer-events:none; transition:all 2.5s cubic-bezier(0.1,0.8,0.3,1);`;
+                document.body.appendChild(c);
+                
+                setTimeout(() => {
+                    c.style.top = `${Math.random() * -30}vh`;
+                    c.style.transform = `rotate(${Math.random()*720-360}deg) translateX(${Math.random()*300-150}px) scale(${Math.random()+0.5})`;
+                    c.style.opacity = '0';
+                }, 50);
+                setTimeout(() => c.remove(), 3000);
+            }
+        }
+    </script>
+</body>
+</html>
